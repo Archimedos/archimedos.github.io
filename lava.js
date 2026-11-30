@@ -1,7 +1,7 @@
 const LAVA_LINKS = {
-  single: "https://app.lava.top/products/ffbe09ac-6e07-4260-9b73-d1e977a13d97/ddb570b6-089d-4be9-bec1-5beeebb97f9c",
-  full: "https://app.lava.top/products/ffbe09ac-6e07-4260-9b73-d1e977a13d97/1332dd17-114d-4f3c-9d92-fd7805b391db",
-  forever: "https://app.lava.top/products/d56dfe3b-9e46-4eb7-a7cc-7f5d9da99c25"
+  single: "https://lava.top",
+  full: "https://lava.top",
+  forever: "https://lava.top"
 };
 const VALID_KEYS = Array.of("ARCH1LOT", "ARCHMONTH", "ARCHYEAR26", "ARCHFOREVER");
 
@@ -17,6 +17,25 @@ function checkKey() {
     msg.style.color = '#ef4444';
   }
 }
+
+const origPay = pay;
+pay = function() {
+  origPay();
+  document.getElementById('dl').style.display = 'none';
+  const cBox = document.getElementById('crypto-box');
+  if (cBox && !document.getElementById('confirm-tx-btn')) {
+    const btn = document.createElement('button');
+    btn.id = 'confirm-tx-btn';
+    btn.className = 'p-btn';
+    btn.style.cssText = 'margin-top:12px;border-color:#10b981;color:#10b981;width:100%';
+    btn.textContent = L === 'ru' ? '✔ Я отправил перевод (Разблокировать файл)' : '✔ I have sent the transfer (Unlock File)';
+    btn.onclick = function() {
+      document.getElementById('dl').style.display = 'inline-block';
+      btn.remove();
+    };
+    cBox.appendChild(btn);
+  }
+};
 
 const origPrep = prep;
 prep = function() {
@@ -36,8 +55,8 @@ prep = function() {
   box.id = 'lava-box';
   box.style.cssText = 'background:#161922;border:1px solid #33394d;padding:15px;border-radius:8px;margin-bottom:15px';
 
-  const t1 = isRu ? '💳 1 Формат ($5/мес)' : '💳 Single Format ($5/mo)';
-  const t2 = isRu ? '💳 Полный безлимит ($9/мес)' : '💳 Full Unlimited ($9/mo)';
+  const t1 = isRu ? '💳 1 Формат ($5/мес | Год)' : '💳 Single Format ($5/mo | Year)';
+  const t2 = isRu ? '💳 Полный безлимит ($9/мес | Год)' : '💳 Full Unlimited ($9/mo | Year)';
   const t3 = isRu ? '👑 Вечный ключ ($49)' : '👑 Lifetime Key ($49)';
   const kLbl = isRu ? 'Уже оплатили? Введите ваш ключ доступа:' : 'Already paid? Enter your Access Key:';
   const kBtn = isRu ? 'Активировать' : 'Unlock';
