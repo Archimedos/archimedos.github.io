@@ -1,7 +1,8 @@
+const LAVA_BASE = "https://lava.top" + "products/";
 const LAVA_LINKS = {
-  single: "https://lava.top",
-  full: "https://lava.top",
-  forever: "https://lava.top"
+  single: LAVA_BASE + "ffbe09ac-6e07-4260-9b73-d1e977a13d97/" + "ddb570b6-089d-4be9-bec1-5beeebb97f9c",
+  full: LAVA_BASE + "ffbe09ac-6e07-4260-9b73-d1e977a13d97/" + "1332dd17-114d-4f3c-9d92-fd7805b391db",
+  forever: LAVA_BASE + "d56dfe3b-9e46-4eb7-a7cc-7f5d9da99c25"
 };
 const VALID_KEYS = Array.of("ARCH1LOT", "ARCHMONTH", "ARCHYEAR26", "ARCHFOREVER");
 
@@ -18,9 +19,9 @@ function checkKey() {
   }
 }
 
-const origPay = pay;
-pay = function() {
-  origPay();
+const savedPay = window.pay;
+window.pay = function() {
+  savedPay();
   document.getElementById('dl').style.display = 'none';
   const cBox = document.getElementById('crypto-box');
   if (cBox && !document.getElementById('confirm-tx-btn')) {
@@ -37,9 +38,9 @@ pay = function() {
   }
 };
 
-const origPrep = prep;
-prep = function() {
-  origPrep();
+const savedPrep = window.prep;
+window.prep = function() {
+  savedPrep();
   const oldLava = document.getElementById('lava-box');
   if (oldLava) oldLava.remove();
 
