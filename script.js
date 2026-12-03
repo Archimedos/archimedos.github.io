@@ -59,7 +59,9 @@ function pickPkg(k) {
   selPkg = k;
   document.getElementById('cnt').value = PKGS[k].max;
   renderCards();
+  if (document.getElementById('res').style.display === 'block') prep();
 }
+
 function setL(lang, btn) {
   L = lang;
   const btns = document.getElementsByClassName('l-btn');
