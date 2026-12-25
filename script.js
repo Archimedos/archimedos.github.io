@@ -1,17 +1,17 @@
-let L = 'en', selPkg = 'p5', activeKey = '';
-const LAVA = "https:/" + "/app.lava.top/products/";
+const LICENSE_WORKER_URL = "https://YOUR-WORKER.workers.dev";
+const BUY_URLS = {
+  p5: "#buy-5",
+  p8: "#buy-8",
+  p12: "#buy-12",
+  p15: "#buy-15"
+};
+let L = 'en', selPkg = 'p5', activeKey = '', activePlan = '';
 const PKGS = {
   free: { p: "FREE", max: 3, cred: 1, id: "", en: "Free Trial • 3 tickets (1x per 24h)", ru: "Бесплатный тест • 3 билета (1 раз в 24ч)" },
-  p5:   { p: "$5", max: 100, cred: 1, id: "c93eecc6-0d59-4f1f-b260-e5cfe36e5690", en: "1 Run • up to 100 tickets", ru: "1 расчёт • до 100 билетов" },
-  p8:   { p: "$8", max: 200, cred: 1, id: "3b9e4053-3a56-49b6-b883-b472c5ff16d8", en: "1 Run • up to 200 tickets", ru: "1 расчёт • до 200 билетов" },
-  p12:  { p: "$12", max: 100, cred: 4, id: "edd60002-e1a1-41c1-89a4-7dd039e9a836", en: "Multi-Pack: 4 Runs • 100 tickets each", ru: "Мульти-пакет: 4 расчёта • по 100 билетов" },
-  p15:  { p: "$15", max: 200, cred: 4, id: "e8ce5092-3daa-4ad6-948f-ff6472024ccf", en: "VIP Pack: 4 Runs • 200 tickets each", ru: "VIP-пакет: 4 расчёта • по 200 билетов" }
-};
-const KEY_MAP = {
-  "ARC-105-M11":"p5","ARC-105-K24":"p5","ARC-105-P37":"p5","ARC-105-R49":"p5","ARC-105-T52":"p5",
-  "ARC-208-M22":"p8","ARC-208-K35":"p8","ARC-208-P48":"p8","ARC-208-R61":"p8","ARC-208-T74":"p8",
-  "ARC-312-A33":"p12","ARC-312-B46":"p12","ARC-312-C59":"p12","ARC-312-D72":"p12","ARC-312-E85":"p12",
-  "ARC-415-A44":"p15","ARC-415-B57":"p15","ARC-415-C60":"p15","ARC-415-D83":"p15","ARC-415-E96":"p15"
+  p5:   { p: "$5", max: 100, cred: 1, en: "1 Run • up to 100 tickets", ru: "1 расчёт • до 100 билетов" },
+  p8:   { p: "$8", max: 200, cred: 1, en: "1 Run • up to 200 tickets", ru: "1 расчёт • до 200 билетов" },
+  p12:  { p: "$12", max: 100, cred: 4, en: "Multi-Pack: 4 Runs • 100 tickets each", ru: "Мульти-пакет: 4 расчёта • по 100 билетов" },
+  p15:  { p: "$15", max: 200, cred: 4, en: "VIP Pack: 4 Runs • 200 tickets each", ru: "VIP-пакет: 4 расчёта • по 200 билетов" }
 };
 const CONTACTS_TEXT = {
   en: "CONTACTS & SUPPORT\n\n• Email: segizmund1@yahoo.com\n• Telegram: @Willy_8\n\nResponse time: 12–24 hours.",
@@ -21,6 +21,27 @@ const CONTACTS_TEXT = {
 function isFreeLocked() {
   const ts = parseInt(localStorage.getItem('arc_free_ts') || '0');
   return (Date.now() - ts) < 86400000;
+}
+
+function trackEvent(name, params) {
+  if (typeof window.gtag === 'function') window.gtag('event', name, params || {});
+}
+
+function renderPaidAccess() {
+  const access = document.getElementById('paid-access');
+  const buy = document.getElementById('buy-key');
+  const input = document.getElementById('key-in');
+  const item = PKGS[selPkg];
+  if (selPkg === 'free') {
+    access.style.display = 'none';
+    return;
+  }
+
+  access.style.display = 'flex';
+  buy.href = BUY_URLS[selPkg];
+  buy.textContent = T[L].buyKey + ' (' + item.p + ')';
+  input.placeholder = T[L].keyPlaceholder;
+  document.getElementById('t-act').textContent = T[L].activateKey;
 }
 
 function renderCards() {
@@ -53,9 +74,16 @@ function renderCards() {
       ? 'Выбран пакет ' + cur.p + ' (' + cur.ru + '). Нажмите «Собрать и подготовить набор» ниже.'
       : 'Selected ' + cur.p + ' (' + cur.en + '). Click "Generate Number Set" below.';
   }
+  renderPaidAccess();
 }
 
 function pickPkg(k) {
+  if (k !== selPkg) {
+    activeKey = '';
+    activePlan = '';
+    document.getElementById('key-msg').textContent = '';
+    document.getElementById('dl').style.display = 'none';
+  }
   selPkg = k;
   document.getElementById('cnt').value = PKGS[k].max;
   renderCards();
@@ -69,7 +97,10 @@ function setL(lang, btn) {
   if (btn) btn.classList.add('act');
   const d = T[L], isRu = L === 'ru';
 
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
   document.getElementById('t-logo').textContent = d.logo;
+  document.getElementById('t-offer-title').textContent = d.offerTitle;
+  document.getElementById('t-offer-text').textContent = d.offerText;
   document.getElementById('t-l1').textContent = d.l1;
   document.getElementById('t-l2').textContent = d.l2;
   document.getElementById('t-l3').textContent = d.l3;
@@ -82,7 +113,7 @@ function setL(lang, btn) {
   document.getElementById('t-gen').textContent = d.gen;
   document.getElementById('t-rst').textContent = isRu ? '🔄 Сбросить' : '🔄 Reset';
   document.getElementById('t-ready').textContent = d.ready;
-  document.getElementById('t-act').textContent = isRu ? 'Активировать' : 'Activate Key';
+  document.getElementById('t-act').textContent = d.activateKey;
   document.getElementById('dl').textContent = d.dlBtn;
   document.getElementById('t-can-h').textContent = d.canH;
   document.getElementById('t-cant-h').textContent = d.cantH;
@@ -112,6 +143,8 @@ function resetAll() {
   document.getElementById('out').style.display = 'none';
   document.getElementById('fav').value = '';
   activeKey = '';
+  activePlan = '';
+  document.getElementById('key-msg').textContent = '';
   pickPkg('p5');
 }
 
@@ -119,11 +152,9 @@ function prep() {
   const isRu = L === 'ru', cur = PKGS[selPkg];
   document.getElementById('res').style.display = 'block';
   document.getElementById('out').style.display = 'none';
-  document.getElementById('pay-action').innerHTML = '';
-  activeKey = '';
 
   if (selPkg === 'free') {
-    document.getElementById('key-box').style.display = 'none';
+    renderPaidAccess();
     if (isFreeLocked()) {
       document.getElementById('pay-note').textContent = isRu ? 'Бесплатный тест на сегодня уже использован. Выберите платный пакет выше.' : 'Daily free trial already used. Please select a paid package above.';
       document.getElementById('dl').style.display = 'none';
@@ -139,47 +170,163 @@ function prep() {
   document.getElementById('cnt').value = c;
 
   document.getElementById('dl').style.display = 'none';
-  document.getElementById('key-box').style.display = 'flex';
-  document.getElementById('key-msg').textContent = '';
+  renderPaidAccess();
   document.getElementById('pay-note').textContent = isRu
-    ? 'Шаг 1: Оплатите выбранный пакет (' + cur.p + '). Шаг 2: Введите полученный ключ ниже:'
-    : 'Step 1: Pay for your selected package (' + cur.p + '). Step 2: Enter your license key below:';
+    ? 'Введите лицензионный ключ для выбранного пакета (' + cur.p + '), чтобы запустить расчёт.'
+    : 'Enter a license key for the selected package (' + cur.p + ') to run the calculation.';
 
-  const btnTxt = isRu ? '💳 Перейти к оплате ' + cur.p + ' (Карта / PayPal)' : '💳 Proceed to Payment ' + cur.p + ' (Card / PayPal)';
-  document.getElementById('pay-action').innerHTML =
-    '<a href="' + LAVA + cur.id + '" target="_blank" class="p-btn" style="display:inline-block;text-decoration:none;border-color:#d4af37;color:#d4af37;font-weight:bold;padding:12px 20px">' + btnTxt + '</a>';
+  if (activeKey && activePlan === selPkg) {
+    const creds = JSON.parse(localStorage.getItem('arc_creds') || '{}');
+    if ((creds[activeKey] || 0) > 0) {
+      document.getElementById('dl').style.display = 'inline-block';
+      document.getElementById('pay-note').textContent = T[L].keyRunsLeft + creds[activeKey];
+    } else {
+      document.getElementById('key-msg').textContent = T[L].keyExhausted;
+    }
+  }
 }
 
-function checkKey() {
-  const val = document.getElementById('key-in').value.trim().toUpperCase(), msg = document.getElementById('key-msg'), isRu = L === 'ru';
-  const pkgType = KEY_MAP[val];
-  if (!pkgType) { msg.textContent = isRu ? '✖ Неверный лицензионный ключ.' : '✖ Invalid license key.'; msg.style.color = '#ef4444'; return; }
-
-  const creds = JSON.parse(localStorage.getItem('arc_creds') || '{}');
-  if (creds[val] === undefined) creds[val] = PKGS[pkgType].cred;
-  if (creds[val] <= 0) { msg.textContent = isRu ? '✖ Все расчёты по этому ключу уже использованы.' : '✖ All runs for this key have been used.'; msg.style.color = '#ef4444'; return; }
-
-  const maxAllowed = PKGS[pkgType].max;
-  let req = parseInt(document.getElementById('cnt').value) || maxAllowed;
-  if (req > maxAllowed) document.getElementById('cnt').value = maxAllowed;
-
-  activeKey = val;
-  document.getElementById('dl').style.display = 'inline-block';
-  msg.textContent = isRu
-    ? '✔ Ключ принят! Доступно расчётов: ' + creds[val] + ' из ' + PKGS[pkgType].cred + ' (до ' + maxAllowed + ' билетов).'
-    : '✔ Key accepted! Runs available: ' + creds[val] + ' of ' + PKGS[pkgType].cred + ' (up to ' + maxAllowed + ' tickets).';
-  msg.style.color = '#10b981';
-}
-
-function gen() {
-  const d = T[L], f = document.getElementById('lot').value, s = document.getElementById('sch').value, isRu = L === 'ru';
-  let c = parseInt(document.getElementById('cnt').value) || 100;
-
-  if (selPkg === 'free') {
-    localStorage.setItem('arc_free_ts', Date.now().toString());
-    renderCards();
+async function checkKey() {
+  const val = document.getElementById('key-in').value.trim().toUpperCase();
+  const msg = document.getElementById('key-msg');
+  const button = document.getElementById('t-act');
+  const originalText = button.textContent;
+  const setError = text => { msg.textContent = '✖ ' + text; msg.style.color = '#ef4444'; };
+  activeKey = '';
+  activePlan = '';
+  document.getElementById('dl').style.display = 'none';
+  if (!val) { setError(T[L].keyInvalid); return; }
+  if (LICENSE_WORKER_URL.includes('YOUR-WORKER')) {
+    setError(T[L].keyWorkerConfigError);
+    return;
   }
 
+  button.disabled = true;
+  msg.textContent = T[L].keyChecking;
+  msg.style.color = '#94a3b8';
+  try {
+    const response = await fetch(LICENSE_WORKER_URL + '/validate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: val })
+    });
+    if (response.status === 429) { setError(T[L].keyRateLimited); return; }
+    const result = await response.json();
+    if (!response.ok || result.valid !== true) {
+      setError(result.error === 'runs_exhausted' ? T[L].keyExhausted : (response.status >= 500 ? T[L].keyServiceError : T[L].keyInvalid));
+      return;
+    }
+
+    const pkgType = result.packageId;
+    const pkg = PKGS[pkgType];
+    if (!pkg || result.runs !== pkg.cred || result.maxTickets !== pkg.max ||
+        !Number.isInteger(result.remainingRuns) || result.remainingRuns < 0 || result.remainingRuns > pkg.cred) {
+      setError(T[L].keyServiceError);
+      return;
+    }
+    const creds = JSON.parse(localStorage.getItem('arc_creds') || '{}');
+    creds[val] = result.remainingRuns;
+    if (result.remainingRuns <= 0) {
+      localStorage.setItem('arc_creds', JSON.stringify(creds));
+      setError(T[L].keyExhausted);
+      return;
+    }
+    localStorage.setItem('arc_creds', JSON.stringify(creds));
+
+    activeKey = val;
+    activePlan = pkgType;
+    selPkg = pkgType;
+    const cntIn = document.getElementById('cnt');
+    if (parseInt(cntIn.value) > pkg.max) cntIn.value = pkg.max;
+    renderCards();
+    msg.textContent = '✔ ' + T[L].keyActivated + creds[val] + ' (' + pkg.max + ' tickets/run).';
+    msg.style.color = '#10b981';
+    document.getElementById('dl').style.display = 'inline-block';
+    trackEvent('activate_key', { package_id: pkgType });
+  } catch (error) {
+    setError(T[L].keyServiceError);
+    console.error('License key verification failed:', error);
+  } finally {
+    button.disabled = false;
+    button.textContent = T[L].activateKey || originalText;
+  }
+}
+
+async function gen() {
+  const d = T[L], f = document.getElementById('lot').value, s = document.getElementById('sch').value, isRu = L === 'ru';
+  let c = parseInt(document.getElementById('cnt').value) || 100;
+  let remainingRuns = null;
+
+  if (selPkg === 'free') {
+    if (isFreeLocked()) {
+      document.getElementById('pay-note').textContent = isRu ? 'Бесплатный тест на сегодня уже использован. Выберите платный пакет выше.' : 'Daily free trial already used. Please select a paid package above.';
+      document.getElementById('dl').style.display = 'none';
+      return;
+    }
+    localStorage.setItem('arc_free_ts', Date.now().toString());
+    renderCards();
+    document.getElementById('dl').style.display = 'none';
+  } else {
+    if (!activeKey || activePlan !== selPkg) {
+      document.getElementById('dl').style.display = 'none';
+      document.getElementById('key-msg').textContent = T[L].keyInvalid;
+      document.getElementById('key-msg').style.color = '#ef4444';
+      return;
+    }
+    const creds = JSON.parse(localStorage.getItem('arc_creds') || '{}');
+    if ((creds[activeKey] || 0) <= 0) {
+      document.getElementById('dl').style.display = 'none';
+      document.getElementById('key-msg').textContent = T[L].keyExhausted;
+      document.getElementById('key-msg').style.color = '#ef4444';
+      return;
+    }
+    c = Math.min(PKGS[selPkg].max, Math.max(5, c));
+    document.getElementById('cnt').value = c;
+    const panel = document.querySelector('.panel');
+    const dlButton = document.getElementById('dl');
+    panel.style.pointerEvents = 'none';
+    dlButton.disabled = true;
+    try {
+      const response = await fetch(LICENSE_WORKER_URL + '/consume', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: activeKey, tickets: c })
+      });
+      if (response.status === 429) {
+        document.getElementById('key-msg').textContent = T[L].keyRateLimited;
+        document.getElementById('key-msg').style.color = '#ef4444';
+        return;
+      }
+      const result = await response.json();
+      if (result.error === 'runs_exhausted') {
+        document.getElementById('key-msg').textContent = T[L].keyExhausted;
+        document.getElementById('key-msg').style.color = '#ef4444';
+        document.getElementById('dl').style.display = 'none';
+        activeKey = '';
+        activePlan = '';
+        return;
+      }
+      const pkg = PKGS[selPkg];
+      if (!response.ok || result.valid !== true || result.packageId !== selPkg ||
+          result.runs !== pkg.cred || result.maxTickets !== pkg.max ||
+          !Number.isInteger(result.remainingRuns) || result.remainingRuns < 0 || result.remainingRuns >= pkg.cred) {
+        document.getElementById('key-msg').textContent = T[L].keyServiceError;
+        document.getElementById('key-msg').style.color = '#ef4444';
+        return;
+      }
+      remainingRuns = result.remainingRuns;
+    } catch (error) {
+      document.getElementById('key-msg').textContent = T[L].keyServiceError;
+      document.getElementById('key-msg').style.color = '#ef4444';
+      console.error('License run could not be consumed:', error);
+      return;
+    } finally {
+      panel.style.pointerEvents = '';
+      dlButton.disabled = false;
+    }
+  }
+
+  trackEvent('generate_wheel', { lottery: f, system: s, package_id: selPkg });
   let p = 5, m = 36, b = 0, bCount = 1;
   if (f === '5-69') { p = 5; m = 69; b = 26; }
   if (f === '5-70') { p = 5; m = 70; b = 24; }
@@ -216,18 +363,20 @@ function gen() {
   a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' }));
   a.download = 'Archimedes_Set_' + f + '.txt';
   a.click();
+  trackEvent('download_txt', { lottery: f, package_id: selPkg });
 
   if (activeKey) {
     const creds = JSON.parse(localStorage.getItem('arc_creds') || '{}');
-    creds[activeKey] = Math.max(0, (creds[activeKey] || 1) - 1);
+    creds[activeKey] = remainingRuns;
     localStorage.setItem('arc_creds', JSON.stringify(creds));
     const msg = document.getElementById('key-msg');
-    if (creds[activeKey] === 0) {
+    if (remainingRuns === 0) {
       document.getElementById('dl').style.display = 'none';
-      if (msg) msg.textContent = isRu ? '✔ Файл скачан. Все расчёты по ключу использованы.' : '✔ Downloaded. All runs for this key are now used.';
+      if (msg) msg.textContent = '✔ ' + T[L].keyExhausted;
       activeKey = '';
+      activePlan = '';
     } else {
-      if (msg) msg.textContent = isRu ? '✔ Файл скачан! Осталось расчётов по ключу: ' + creds[activeKey] : '✔ Downloaded! Runs remaining on key: ' + creds[activeKey];
+      if (msg) msg.textContent = '✔ ' + T[L].keyRunsLeft + remainingRuns;
     }
   }
 }
@@ -239,4 +388,7 @@ function openM(type) {
 }
 function closeM() { document.getElementById('modal').style.display = 'none'; }
 function hideC() { document.getElementById('cookie').style.display = 'none'; }
+document.getElementById('buy-key').addEventListener('click', function () {
+  trackEvent('click_buy', { package_id: selPkg, price: PKGS[selPkg].p });
+});
 setL('en', document.querySelector('.l-btn'));
