@@ -47,6 +47,7 @@ function renderPaidAccess() {
   buy.textContent = T[L].buyKey + ' (' + item.p + ')';
   input.placeholder = T[L].keyPlaceholder;
   document.getElementById('t-act').textContent = T[L].activateKey;
+  document.getElementById('key-instructions').textContent = T[L].keyInstructions;
 }
 
 function renderCards() {
@@ -248,6 +249,11 @@ async function checkKey() {
     msg.style.color = '#10b981';
     document.getElementById('dl').style.display = 'inline-block';
     trackEvent('activate_key', { package_id: pkgType });
+    prep();
+    await gen();
+    if (document.getElementById('out').style.display === 'block') {
+      document.getElementById('out').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
   } catch (error) {
     setError(T[L].keyServiceError);
     console.error('License key verification failed:', error);
