@@ -1,9 +1,14 @@
-const LICENSE_WORKER_URL = "https://YOUR-WORKER.workers.dev";
+// Payment and license service settings: paste your live URLs here before launch.
+const BUY_URL_5 = "https://app.lava.top/products/c93eecc6-0d59-4f1f-b260-e5cfe36e5690";
+const BUY_URL_8 = "https://app.lava.top/products/3b9e4053-3a56-49b6-b883-b472c5ff16d8";
+const BUY_URL_12 = "https://app.lava.top/products/edd60002-e1a1-41c1-89a4-7dd039e9a836";
+const BUY_URL_15 = "https://app.lava.top/products/e8ce5092-3daa-4ad6-948f-ff6472024ccf";
+const LICENSE_WORKER_URL = "https://archimedes-license-worker.vallerian1999.workers.dev";
 const BUY_URLS = {
-  p5: "#buy-5",
-  p8: "#buy-8",
-  p12: "#buy-12",
-  p15: "#buy-15"
+  p5: BUY_URL_5,
+  p8: BUY_URL_8,
+  p12: BUY_URL_12,
+  p15: BUY_URL_15
 };
 let L = 'en', selPkg = 'p5', activeKey = '', activePlan = '';
 const PKGS = {
@@ -38,7 +43,7 @@ function renderPaidAccess() {
   }
 
   access.style.display = 'flex';
-  buy.href = BUY_URLS[selPkg];
+  buy.href = BUY_URLS[selPkg] || '#buy-' + selPkg.slice(1);
   buy.textContent = T[L].buyKey + ' (' + item.p + ')';
   input.placeholder = T[L].keyPlaceholder;
   document.getElementById('t-act').textContent = T[L].activateKey;

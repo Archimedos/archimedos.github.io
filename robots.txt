@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://archimedos.github.io/sitemap.xml
+Sitemap: https://archimedos.net/sitemap.xml
